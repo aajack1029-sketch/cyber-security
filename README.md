@@ -47,3 +47,7 @@ And updates `outputs/audit_report.json`.
 
 ## Report
 - [Technical Test Report](docs/technical-test-report.md)
+
+## Scope Note
+Offline audit against exported ws01 alerts (data/wazuh_alerts.jsonl) and simulated ticket JSONL; live Wazuh Manager collection is out of scope for this run.
+

@@ -83,3 +83,9 @@ Summary: `COMPLIANT: 1, EXCLUDED: 1, INSUFFICIENT_DATA: 3` (matches `outputs/aud
 
 ## 13. AI Usage
 AI was used to assist with drafting the Python audit script structure, formatting JSONL test cases, and organizing the report outline. All Wazuh alert exports, de-identification, command executions, evidence screenshots, and final analytical judgments were performed and verified manually.
+## Addendum — Final Rubric Alignment (2026-12-30)
+- **Normal-behavior explanation**: Scheduled maintenance, administrator account audits, or authorized verification commands can trigger discovery-style records; single alerts alone cannot confirm compromise or closure readiness.
+- **False negatives / false positives**: Alert-only triage suffers compliance false negatives (blind spots) when human approval is absent (`CASE-03`) or recovery timestamps invert (`CASE-04`, `CASE-05`). No false positives were observed on the 5-case fixture.
+- **Offline boundary**: This audit validates exported `ws01` alerts (`data/wazuh_alerts.jsonl`) and simulated ticket records (`data/sample_cases.jsonl`); live Wazuh Manager ingestion was not exercised in this run.
+- **Manual field verification (陳宥諭)**: Verified `id="1798621125.2368750"`, `agent_name="ws01"`, `rule_id="100120"`, `timestamp="2026-12-30T08:58:45.948+0000"`, `command="cat /etc/os-release"` via `py .\src\audit_recovery.py .\data\sample_cases.jsonl .\outputs\audit_report.json`.
+- **Owner & re-test criteria**: `soc_lead` and ticket owner must attach missing approval/timestamps for `CASE-03`–`CASE-05`, then re-run `py .\src\audit_recovery.py .\data\sample_cases.jsonl .\outputs\audit_report.json` and confirm `COMPLIANT` with `gaps: []`.
