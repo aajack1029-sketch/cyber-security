@@ -1,73 +1,92 @@
-﻿import json
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
 
+STAGES = [
+    "alert_time",
+    "notified_at",
+    "contained_at",
+    "approved_at",
+    "patched_at",
+    "unisolated_at",
+    "recovery_verified_at",
+]
 
 def parse_ts(value):
     if not value:
         return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
-
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
 
 def audit_case(row):
     case_id = row.get("case_id", "UNKNOWN")
     if row.get("excluded"):
-        return case_id, "EXCLUDED", "Marked as excluded/non-actionable"
-
-    alert_t = parse_ts(row.get("alert_time"))
-    notif_t = parse_ts(row.get("notified_at"))
-    appr_t = parse_ts(row.get("approved_at"))
-    rec_t = parse_ts(row.get("recovery_verified_at"))
-    approver = row.get("approved_by")
+        reason = row.get("exclusion_reason")
+        if not reason:
+            return case_id, "INSUFFICIENT_DATA", "Excluded without documented reason", ["exclusion_reason"]
+        return case_id, "EXCLUDED", reason, []
 
     missing = []
-    if not notif_t:
-        missing.append("notified_at")
-    if not approver or not appr_t:
-        missing.append("approved_by/approved_at")
-    if not rec_t:
-        missing.append("recovery_verified_at")
+    for field in ("alert_time", "notified_at", "approved_at", "recovery_verified_at"):
+        if not row.get(field):
+            missing.append(field)
+    if not row.get("approved_by"):
+        missing.append("approved_by")
+    if row.get("unisolated_at") and not row.get("unisolate_approved_by"):
+        missing.append("unisolate_approved_by")
+
     if missing:
-        return case_id, "INSUFFICIENT_DATA", "Missing: " + ", ".join(missing)
+        return case_id, "INSUFFICIENT_DATA", "Missing required fields: " + ", ".join(missing), missing
 
-    if not (alert_t <= notif_t <= appr_t <= rec_t):
-        return case_id, "INSUFFICIENT_DATA", "Timestamp order invalid (alert -> notify -> approve -> recovery)"
+    parsed = {}
+    for k in STAGES:
+        raw_val = row.get(k)
+        if raw_val:
+            dt = parse_ts(raw_val)
+            if dt is None:
+                return case_id, "INSUFFICIENT_DATA", f"Invalid timestamp format: {k}", [k]
+            parsed[k] = dt
 
-    return case_id, "COMPLIANT", "Notification, approval, and recovery verification complete"
+    ordered_keys = [k for k in STAGES if k in parsed]
+    for i in range(len(ordered_keys) - 1):
+        a, b = ordered_keys[i], ordered_keys[i + 1]
+        if parsed[a] > parsed[b]:
+            return case_id, "INSUFFICIENT_DATA", f"Timestamp order invalid: {a} > {b}", [a, b]
 
+    if row.get("contained_at") and not row.get("containment_verified"):
+        return case_id, "INSUFFICIENT_DATA", "Containment not verified", ["containment_verified"]
+
+    return case_id, "COMPLIANT", "Notification, approval, containment/patch, and recovery verified", []
 
 def main():
-    input_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/sample_cases.jsonl")
-    output_path = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("outputs/audit_report.json")
-
+    in_path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/sample_cases.jsonl")
+    out_path = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("outputs/audit_report.json")
     results = []
     summary = {"COMPLIANT": 0, "EXCLUDED": 0, "INSUFFICIENT_DATA": 0}
 
-    with input_path.open("r", encoding="utf-8") as f:
+    with in_path.open("r", encoding="utf-8-sig") as f:
         for line in f:
             line = line.strip()
             if not line:
                 continue
             row = json.loads(line)
-            case_id, status, reason = audit_case(row)
+            cid, status, reason, gaps = audit_case(row)
             summary[status] = summary.get(status, 0) + 1
             results.append({
-                "case_id": case_id,
+                "case_id": cid,
                 "alert_id": row.get("alert_id"),
                 "host": row.get("host"),
+                "rule_id": row.get("rule_id"),
                 "status": status,
                 "reason": reason,
+                "gaps": gaps,
             })
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {"summary": summary, "results": results}
-    output_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps({"summary": summary, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Summary: {summary}")
     for r in results:
-        print(f"[{r['status']}] {r['case_id']} ({r['host']} / {r['alert_id']}) -> {r['reason']}")
-
+        print(f"[{r['status']}] {r['case_id']} ({r['host']} / {r['alert_id']} / rule {r['rule_id']}) -> {r['reason']}")
 
 if __name__ == "__main__":
     main()

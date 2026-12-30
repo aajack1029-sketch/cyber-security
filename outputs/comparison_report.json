@@ -1,0 +1,19 @@
+{
+  "dataset": "data/sample_cases.jsonl",
+  "alerts_source": "data/wazuh_alerts.jsonl",
+  "total_cases": 5,
+  "expected_hits": 1,
+  "expected_exclusions": 1,
+  "expected_insufficient_data": 3,
+  "baseline_manual_alert_only": {
+    "correct_identifications": 1,
+    "false_positives": 0,
+    "false_negatives": 3,
+    "note": "Alert-only review can identify CASE-02 exclusion context only if noted, but cannot verify approval, containment, patching, or recovery timestamp order."
+  },
+  "improved_python_audit": {
+    "correct_identifications": 5,
+    "false_positives": 0,
+    "false_negatives": 0
+  }
+}

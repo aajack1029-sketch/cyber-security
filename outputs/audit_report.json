@@ -7,38 +7,57 @@
   "results": [
     {
       "case_id": "CASE-01",
-      "alert_id": "WAZUH-1001",
-      "host": "WS01",
+      "alert_id": "1798621125.2368750",
+      "host": "ws01",
+      "rule_id": "100120",
       "status": "COMPLIANT",
-      "reason": "Notification, approval, and recovery verification complete"
+      "reason": "Notification, approval, containment/patch, and recovery verified",
+      "gaps": []
     },
     {
       "case_id": "CASE-02",
-      "alert_id": "WAZUH-1002",
-      "host": "SRV01",
+      "alert_id": "1798621159.2369530",
+      "host": "ws01",
+      "rule_id": "100103",
       "status": "EXCLUDED",
-      "reason": "Marked as excluded/non-actionable"
+      "reason": "Baseline account enumeration during lab verification",
+      "gaps": []
     },
     {
       "case_id": "CASE-03",
-      "alert_id": "WAZUH-1003",
-      "host": "SRV01",
+      "alert_id": "1798621197.2370714",
+      "host": "ws01",
+      "rule_id": "100120",
       "status": "INSUFFICIENT_DATA",
-      "reason": "Missing: approved_by/approved_at"
+      "reason": "Missing required fields: approved_at, approved_by",
+      "gaps": [
+        "approved_at",
+        "approved_by"
+      ]
     },
     {
       "case_id": "CASE-04",
-      "alert_id": "WAZUH-1004",
-      "host": "WS01",
+      "alert_id": "1798621125.2368750",
+      "host": "ws01",
+      "rule_id": "100120",
       "status": "INSUFFICIENT_DATA",
-      "reason": "Timestamp order invalid (alert -> notify -> approve -> recovery)"
+      "reason": "Timestamp order invalid: approved_at > recovery_verified_at",
+      "gaps": [
+        "approved_at",
+        "recovery_verified_at"
+      ]
     },
     {
       "case_id": "CASE-05",
-      "alert_id": "WAZUH-1001",
-      "host": "WS01",
+      "alert_id": "1798621125.2368750",
+      "host": "ws01",
+      "rule_id": "100120",
       "status": "INSUFFICIENT_DATA",
-      "reason": "Timestamp order invalid (alert -> notify -> approve -> recovery)"
+      "reason": "Timestamp order invalid: unisolated_at > recovery_verified_at",
+      "gaps": [
+        "unisolated_at",
+        "recovery_verified_at"
+      ]
     }
   ]
 }
