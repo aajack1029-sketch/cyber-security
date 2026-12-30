@@ -2,7 +2,7 @@
   "summary": {
     "COMPLIANT": 1,
     "EXCLUDED": 1,
-    "INSUFFICIENT_DATA": 2
+    "INSUFFICIENT_DATA": 3
   },
   "results": [
     {
@@ -29,6 +29,13 @@
     {
       "case_id": "CASE-04",
       "alert_id": "WAZUH-1004",
+      "host": "WS01",
+      "status": "INSUFFICIENT_DATA",
+      "reason": "Timestamp order invalid (alert -> notify -> approve -> recovery)"
+    },
+    {
+      "case_id": "CASE-05",
+      "alert_id": "WAZUH-1001",
       "host": "WS01",
       "status": "INSUFFICIENT_DATA",
       "reason": "Timestamp order invalid (alert -> notify -> approve -> recovery)"
